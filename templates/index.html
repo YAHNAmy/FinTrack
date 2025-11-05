@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>FinTrack - Финансы</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <header class="bg-blue-600 text-white p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">FinTrack</h1>
+            <div class="flex items-center space-x-4">
+                <span>{% if user %}{{ user.full_name }}{% endif %}</span>
+                <form method="POST" action="/logout">
+                    <button class="bg-blue-700 px-4 py-2 rounded">Выйти</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto p-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Левая колонка -->
+            <div class="space-y-6">
+                
+                <!-- Статистика -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h2 class="text-xl font-bold mb-4">Финансовая статистика</h2>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="text-center p-4 bg-green-50 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600">{{ "%.2f"|format(total_income) }} ₽</div>
+                            <div class="text-sm text-gray-600">Доходы</div>
+                        </div>
+                        <div class="text-center p-4 bg-red-50 rounded-lg">
+                            <div class="text-2xl font-bold text-red-600">{{ "%.2f"|format(total_expenses) }} ₽</div>
+                            <div class="text-sm text-gray-600">Расходы</div>
+                        </div>
+                        <div class="text-center p-4 bg-blue-50 rounded-lg">
+                            <div class="text-2xl font-bold {% if balance >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                                {{ "%.2f"|format(balance) }} ₽
+                            </div>
+                            <div class="text-sm text-gray-600">Баланс</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Информация о последнем сбросе -->
+                    {% if last_reset %}
+                    <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
+                        <div class="text-sm text-yellow-800">
+                            {% if last_reset.reset_type == 'soft' %}
+                            📅 Баланс был сброшен: {{ last_reset.reset_time.strftime('%d.%m.%Y в %H:%M') }}
+                            {% else %}
+                            🗑️ Все транзакции удалены: {{ last_reset.reset_time.strftime('%d.%m.%Y в %H:%M') }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Быстрые действия -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h2 class="text-xl font-bold mb-4">Быстрые действия</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <form method="POST" action="/quick_income_1000" class="inline">
+                            <button type="submit" class="w-full bg-green-100 text-green-700 py-3 px-4 rounded-md hover:bg-green-200 transition duration-200 text-center">
+                                Доход 1000₽
+                            </button>
+                        </form>
+                        <form method="POST" action="/quick_expense_500" class="inline">
+                            <button type="submit" class="w-full bg-red-100 text-red-700 py-3 px-4 rounded-md hover:bg-red-200 transition duration-200 text-center">
+                                Расход 500₽
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Кнопки сброса -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h2 class="text-xl font-bold mb-4">Управление балансом</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <form method="POST" action="/soft_reset_balance" class="inline">
+                            <button type="submit" onclick="return confirm('Сбросить баланс? История транзакций сохранится.')" 
+                                    class="w-full bg-yellow-100 text-yellow-700 py-3 px-4 rounded-md hover:bg-yellow-200 transition duration-200 text-center">
+                                📅 Сбросить баланс
+                            </button>
+                        </form>
+                        <form method="POST" action="/hard_reset_balance" class="inline">
+                            <button type="submit" onclick="return confirm('ВНИМАНИЕ! Это удалит ВСЕ транзакции. Продолжить?')" 
+                                    class="w-full bg-red-100 text-red-700 py-3 px-4 rounded-md hover:bg-red-200 transition duration-200 text-center">
+                                🗑️ Полный сброс
+                            </button>
+                        </form>
+                    </div>
+                    <div class="mt-3 text-sm text-gray-600">
+                        <p>📅 Сброс баланса - обнуляет баланс, но сохраняет историю</p>
+                        <p>🗑️ Полный сброс - удаляет все транзакции</p>
+                    </div>
+                </div>
+
+                <!-- Форма добавления транзакции -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h2 class="text-xl font-bold mb-4">Добавить транзакцию</h2>
+                    <form method="POST" action="/add_transaction">
+                        <div class="mb-4">
+                            <label class="block mb-2">Тип</label>
+                            <select name="type" class="w-full p-2 border rounded">
+                                <option value="income">Доход</option>
+                                <option value="expense">Расход</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block mb-2">Сумма</label>
+                            <input type="number" name="amount" step="0.01" required class="w-full p-2 border rounded">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block mb-2">Описание</label>
+                            <input type="text" name="description" required class="w-full p-2 border rounded">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block mb-2">Категория</label>
+                            <select name="category" class="w-full p-2 border rounded">
+                                <option value="Зарплата">Зарплата</option>
+                                <option value="Инвестиции">Инвестиции</option>
+                                <option value="Бонус">Бонус</option>
+                                <option value="Еда">Еда</option>
+                                <option value="Транспорт">Транспорт</option>
+                                <option value="Развлечения">Развлечения</option>
+                                <option value="Покупки">Покупки</option>
+                                <option value="Коммунальные">Коммунальные</option>
+                                <option value="Здоровье">Здоровье</option>
+                                <option value="Образование">Образование</option>
+                                <option value="Другое">Другое</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">
+                            Добавить
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Правая колонка -->
+            <div class="space-y-6">
+                <!-- Список транзакций -->
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h2 class="text-xl font-bold mb-4">Последние транзакции</h2>
+                    <div class="space-y-3">
+                        {% if transactions %}
+                            {% for t in transactions %}
+                            <div class="border-l-4 {% if t.type == 'income' %}border-green-500 bg-green-50{% else %}border-red-500 bg-red-50{% endif %} p-3 rounded">
+                                <div class="flex justify-between items-start">
+                                    <div class="flex-1">
+                                        <div class="font-medium">{{ t.description }}</div>
+                                        <div class="text-sm text-gray-600">{{ t.category }}</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-bold {% if t.type == 'income' %}text-green-600{% else %}text-red-600{% endif %}">
+                                            {% if t.type == 'income' %}+{% else %}-{% endif %}{{ "%.2f"|format(t.amount) }} ₽
+                                        </div>
+                                        <div class="text-xs text-gray-500">{{ t.date.strftime('%d.%m %H:%M') }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-gray-500 text-center py-8">Нет транзакций</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

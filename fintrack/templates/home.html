@@ -1,0 +1,21 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>FinTrack</title>
+</head>
+<body>
+    <h1>FinTrack</h1>
+    <form method="post" action="/add">
+        <input type="number" name="amount" placeholder="Сумма" required>
+        <input type="text" name="description" placeholder="Описание" required>
+        <button>Добавить</button>
+    </form>
+    
+    <h2>Транзакции:</h2>
+    <ul>
+    {% for t in transactions %}
+        <li>{{ t.description }}: {{ t.amount }} ₽</li>
+    {% endfor %}
+    </ul>
+</body>
+</html>
